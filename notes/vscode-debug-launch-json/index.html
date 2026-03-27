@@ -1,0 +1,53 @@
+<!doctype html><html lang=zh-tw data-theme=dark><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>VS Code Debug launch.json 設定技巧 | Konen Blog</title><meta name=description content="Konen 的個人部落格，分享技術、專案與生活筆記。"><meta name=author content="Konen Tung"><link rel=canonical href=http://localhost:1313/notes/vscode-debug-launch-json/><meta property="og:title" content="VS Code Debug launch.json 設定技巧"><meta property="og:description" content="Konen 的個人部落格，分享技術、專案與生活筆記。"><meta property="og:type" content="article"><meta property="og:url" content="http://localhost:1313/notes/vscode-debug-launch-json/"><meta property="og:site_name" content="Konen Blog"><meta property="article:published_time" content="2025-12-30T20:20:05+08:00"><meta property="article:modified_time" content="2025-12-30T20:20:05+08:00"><meta property="article:tag" content="vscode"><meta property="article:tag" content="debug"><meta property="article:tag" content="開發工具"><meta name=twitter:card content="summary_large_image"><meta name=twitter:title content="VS Code Debug launch.json 設定技巧"><meta name=twitter:description content="Konen 的個人部落格，分享技術、專案與生活筆記。"><link rel=preconnect href=https://fonts.googleapis.com><link rel=preconnect href=https://fonts.gstatic.com crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel=stylesheet><link rel=stylesheet href=/css/style.css><link rel=icon type=image/svg+xml href=/favicon.svg></head><body><aside class=sidebar id=sidebar><div class=sidebar-inner><div class=sidebar-brand><a href=http://localhost:1313/ class=brand-link><span class=brand-icon>K</span>
+<span class=brand-name>Konen Blog</span></a></div><nav class=sidebar-nav><button class="nav-item search-trigger" data-tooltip=Search aria-label=Search>
+<svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+<span class=nav-label>Search</span></button><div class=sidebar-divider></div><a href=/ class=nav-item data-tooltip=Home><svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+<span class=nav-label>Home</span>
+</a><a href=/posts/ class=nav-item data-tooltip=Posts><svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4A2 2 0 002 6v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121.0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+<span class=nav-label>Posts</span>
+</a><a href=/projects/ class=nav-item data-tooltip=Projects><svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/></svg>
+<span class=nav-label>Projects</span>
+</a><a href=/notes/ class=nav-item data-tooltip=Notes><svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6A2 2 0 004 4v16a2 2 0 002 2h12a2 2 0 002-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg>
+<span class=nav-label>Notes</span>
+</a><a href=/tags/ class=nav-item data-tooltip=Tags><svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83.0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+<span class=nav-label>Tags</span>
+</a><a href=/about/ class=nav-item data-tooltip=About><svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+<span class=nav-label>About</span></a></nav><div class=sidebar-bottom><span class=sidebar-dot></span></div></div></aside><div class=main-wrapper><main class=content><article class=note-single><header class="note-header reveal"><a href=/notes/ class=note-back>&larr; All Notes</a><h1 class=note-title>VS Code Debug launch.json 設定技巧</h1><div class=note-meta><time>2025-12-30</time>
+<span class=note-category>工具</span></div><div class=note-tags><a href=/tags/vscode/ class=tag-pill>vscode</a>
+<a href=/tags/debug/ class=tag-pill>debug</a>
+<a href=/tags/%E9%96%8B%E7%99%BC%E5%B7%A5%E5%85%B7/ class=tag-pill>開發工具</a></div></header><div class="note-content reveal"><p>VS Code Debug 模式下 launch.json 的正確設定方式，解決 .env 無法載入、模組找不到等問題。</p><p>在 VS Code 使用 Debug 模式啟動前後端分離專案時，若專案目錄與 .vscode/launch.json 不在同一層，常會遇到 Debug 可啟動但 .env 無法載入、模組找不到等問題。本篇整理實務中最穩定的設定方式，適合直接套用於個人或團隊專案。</p><p>在 VS Code 使用 Debug 模式啟動後端專案時，常見遇到以下狀況：</p><p>後端專案資料夾與 .vscode/launch.json 不在同一層</p><p>Debug 可以啟動，但出現：</p><ul><li>無法 import module</li><li>.env 沒有成功載入</li><li>環境變數讀取失敗（如 os.getenv、BaseSettings 等）</li></ul><h2 id=專案結構範例>專案結構範例</h2><pre tabindex=0><code>workspace-root/
+├─ backend/
+│  ├─ app/
+│  │  ├─ __init__.py
+│  │  └─ main.py
+│  ├─ .env
+│  └─ venv/
+└─ .vscode/
+   └─ launch.json
+</code></pre><h2 id=launchjson-正確設定核心解法>launch.json 正確設定（核心解法）</h2><div class=highlight><pre tabindex=0 style=color:#f8f8f2;background-color:#282a36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none><code class=language-json data-lang=json><span style=display:flex><span>{
+</span></span><span style=display:flex><span>  <span style=color:#ff79c6>&#34;version&#34;</span>: <span style=color:#f1fa8c>&#34;0.2.0&#34;</span>,
+</span></span><span style=display:flex><span>  <span style=color:#ff79c6>&#34;configurations&#34;</span>: [
+</span></span><span style=display:flex><span>    {
+</span></span><span style=display:flex><span>      <span style=color:#ff79c6>&#34;name&#34;</span>: <span style=color:#f1fa8c>&#34;FastAPI Debug&#34;</span>,
+</span></span><span style=display:flex><span>      <span style=color:#ff79c6>&#34;type&#34;</span>: <span style=color:#f1fa8c>&#34;python&#34;</span>,
+</span></span><span style=display:flex><span>      <span style=color:#ff79c6>&#34;request&#34;</span>: <span style=color:#f1fa8c>&#34;launch&#34;</span>,
+</span></span><span style=display:flex><span>      <span style=color:#ff79c6>&#34;module&#34;</span>: <span style=color:#f1fa8c>&#34;uvicorn&#34;</span>,
+</span></span><span style=display:flex><span>      <span style=color:#ff79c6>&#34;cwd&#34;</span>: <span style=color:#f1fa8c>&#34;${workspaceFolder}/backend&#34;</span>,
+</span></span><span style=display:flex><span>      <span style=color:#ff79c6>&#34;envFile&#34;</span>: <span style=color:#f1fa8c>&#34;${workspaceFolder}/backend/.env&#34;</span>,
+</span></span><span style=display:flex><span>      <span style=color:#ff79c6>&#34;args&#34;</span>: [
+</span></span><span style=display:flex><span>        <span style=color:#f1fa8c>&#34;app.main:app&#34;</span>,
+</span></span><span style=display:flex><span>        <span style=color:#f1fa8c>&#34;--reload&#34;</span>
+</span></span><span style=display:flex><span>      ],
+</span></span><span style=display:flex><span>      <span style=color:#ff79c6>&#34;jinja&#34;</span>: <span style=color:#ff79c6>true</span>
+</span></span><span style=display:flex><span>    }
+</span></span><span style=display:flex><span>  ]
+</span></span><span style=display:flex><span>}
+</span></span></code></pre></div><table><thead><tr><th>設定</th><th>說明</th></tr></thead><tbody><tr><td>module</td><td>使用 python -m 啟動對應模組</td></tr><tr><td>cwd</td><td>指定後端專案根目錄</td></tr><tr><td>envFile</td><td>明確指定 .env 路徑</td></tr><tr><td>args</td><td>啟動參數需以 cwd 為基準</td></tr></tbody></table></div><footer class=note-footer><nav class=note-nav><a class="note-nav-link prev" href=http://localhost:1313/notes/anaconda-beginner/><span class=nav-dir>&larr;</span>
+<span class=nav-title>Anaconda 安裝與 Conda 指令速查</span></a></nav></footer></article></main><footer class=site-footer><div class=footer-content><p>&copy; 2025&ndash;2026 Konen Blog. Built with Hugo & hugo-theme-drift.</p></div></footer></div><button class=theme-toggle aria-label="Toggle dark/light mode" title="Toggle theme">
+<svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+<svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg></button><div class=search-overlay id=searchOverlay><div class=search-modal><div class=search-header><div class=search-input-wrap><svg class="search-input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+<input type=text id=searchInput class=search-input placeholder=搜尋文章、專案、筆記... autocomplete=off autofocus>
+<kbd class=search-kbd>ESC</kbd></div></div><div class=search-body id=searchResults><div class=search-empty><p class=search-empty-text>輸入關鍵字搜尋所有內容</p><p class=search-shortcut>提示：按下 / 即可隨時開啟搜尋</p></div></div></div></div><div class=sidebar-overlay></div><button class=mobile-menu-btn aria-label="Open menu">
+<span></span><span></span><span></span>
+</button>
+<script src=/js/main.js></script></body></html>
