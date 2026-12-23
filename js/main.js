@@ -1,7 +1,16 @@
 /**
  * hugo-theme-drift - Main JS
- * Handles: theme toggle, typewriter, scroll reveals, sidebar, mobile nav, 3D tilt, search
+ * Handles: theme toggle, typewriter, scroll reveals, sidebar, mobile nav, 3D tilt, search,
+ *          GitHub stats, code copy, table of contents, comments
  */
+
+// 介面文字由 baseof.html 依語系輸出
+var UI_STRINGS = JSON.parse(document.getElementById("uiStrings").textContent);
+
+// 將翻譯字串中的 %s 換成實際內容
+function formatText(template, value) {
+  return template.replace("%s", function () { return value; });
+}
 
 document.addEventListener("DOMContentLoaded", function () {
   initThemeToggle();
@@ -12,6 +21,8 @@ document.addEventListener("DOMContentLoaded", function () {
   initSearch();
   initGitHub();
   initCodeCopy();
+  initTocHighlight();
+  initComments();
 });
 
 /* ============================================
@@ -33,6 +44,7 @@ function initThemeToggle() {
     var next = current === "dark" ? "light" : "dark";
     document.documentElement.setAttribute("data-theme", next);
     localStorage.setItem("theme", next);
+    syncCommentsTheme();
   });
 }
 
@@ -157,6 +169,7 @@ function initSearch() {
 
   if (!overlay || !input) return;
 
+  var defaultHtml = resultsContainer.innerHTML;
   var searchIndex = null;
   var activeIndex = -1;
 
@@ -185,11 +198,7 @@ function initSearch() {
   }
 
   function showDefault() {
-    resultsContainer.innerHTML =
-      '<div class="search-empty">' +
-      '<p class="search-empty-text">Type to search across all content</p>' +
-      '<p class="search-shortcut">Tip: Press <kbd>/</kbd> anywhere to open search</p>' +
-      "</div>";
+    resultsContainer.innerHTML = defaultHtml;
   }
 
   // Load JSON index
@@ -223,7 +232,7 @@ function initSearch() {
         showDefault();
       } else {
         resultsContainer.innerHTML =
-          '<div class="search-empty"><p class="search-empty-text">Keep typing...</p></div>';
+          '<div class="search-empty"><p class="search-empty-text">' + UI_STRINGS.searchKeepTyping + "</p></div>";
       }
       return;
     }
@@ -263,8 +272,8 @@ function initSearch() {
 
     if (results.length === 0) {
       resultsContainer.innerHTML =
-        '<div class="search-no-results">No results found for "' +
-        query.replace(/</g, "&lt;") + '"</div>';
+        '<div class="search-no-results">' +
+        formatText(UI_STRINGS.searchNoResults, query.replace(/</g, "&lt;")) + "</div>";
       return;
     }
 
@@ -282,7 +291,7 @@ function initSearch() {
         '<div class="search-result-title">' + highlight(item.title, query) + "</div>" +
         '<div class="search-result-snippet">' + highlight(snippet, query) + "</div>" +
         '<div class="search-result-meta">' +
-        '<span>' + (item.section || "page") + "</span>" +
+        '<span>' + (UI_STRINGS.sections[item.section] || item.section || "page") + "</span>" +
         '<span class="meta-dot"></span>' +
         '<span>' + (item.date || "") + "</span>" +
         "</div>" +
@@ -292,8 +301,9 @@ function initSearch() {
 
     html +=
       '<div class="search-footer">' +
-      "<span>" + results.length + " result" + (results.length > 1 ? "s" : "") + "</span>" +
-      "<span><kbd>&uarr;</kbd><kbd>&darr;</kbd> navigate <kbd>Enter</kbd> open</span>" +
+      "<span>" + formatText(UI_STRINGS.searchResults, results.length) + "</span>" +
+      "<span><kbd>&uarr;</kbd><kbd>&darr;</kbd> " + UI_STRINGS.searchNavigate +
+      " <kbd>Enter</kbd> " + UI_STRINGS.searchOpen + "</span>" +
       "</div>";
 
     resultsContainer.innerHTML = html;
@@ -453,11 +463,10 @@ function formatSize(kb) {
 function timeAgo(dateStr) {
   var diff = Date.now() - new Date(dateStr).getTime();
   var days = Math.floor(diff / 86400000);
-  if (days === 0) return "today";
-  if (days === 1) return "yesterday";
-  if (days < 30) return days + " days ago";
-  if (days < 365) return Math.floor(days / 30) + " months ago";
-  return Math.floor(days / 365) + " years ago";
+  var formatter = new Intl.RelativeTimeFormat(document.documentElement.lang, { numeric: "auto" });
+  if (days < 30) return formatter.format(-days, "day");
+  if (days < 365) return formatter.format(-Math.floor(days / 30), "month");
+  return formatter.format(-Math.floor(days / 365), "year");
 }
 
 function fillPanel(panel, data) {
@@ -473,7 +482,7 @@ function fillPanel(panel, data) {
   set("issues", formatNum(data.open_issues_count || 0));
   set("watchers", formatNum(data.subscribers_count || data.watchers_count || 0));
   set("license", data.license ? data.license.spdx_id : "");
-  set("updated", data.pushed_at ? "Updated " + timeAgo(data.pushed_at) : "");
+  set("updated", data.pushed_at ? formatText(UI_STRINGS.githubUpdated, timeAgo(data.pushed_at)) : "");
   set("size", data.size ? formatSize(data.size) : "");
 }
 
@@ -538,7 +547,7 @@ function initCodeCopy() {
   document.querySelectorAll(".post-content pre, .note-content pre").forEach(function (pre) {
     var btn = document.createElement("button");
     btn.className = "code-copy-btn";
-    btn.setAttribute("aria-label", "Copy code");
+    btn.setAttribute("aria-label", UI_STRINGS.copyCode);
     btn.innerHTML = copyIcon;
     pre.appendChild(btn);
 
@@ -556,4 +565,83 @@ function initCodeCopy() {
       });
     });
   });
+}
+
+/* ============================================
+   TABLE OF CONTENTS HIGHLIGHT
+   捲動時標示目前閱讀的段落
+   ============================================ */
+function initTocHighlight() {
+  var nav = document.querySelector(".toc-nav");
+  if (!nav) return;
+
+  var sections = [];
+  nav.querySelectorAll("a").forEach(function (link) {
+    var heading = document.getElementById(decodeURIComponent(link.hash.slice(1)));
+    if (heading) sections.push({ link: link, heading: heading });
+  });
+  if (sections.length === 0) return;
+
+  var activeLink = null;
+  var isTicking = false;
+
+  function update() {
+    isTicking = false;
+    var current = null;
+    var isAtBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+
+    if (isAtBottom && window.scrollY > 0) {
+      current = sections[sections.length - 1].link;
+    } else {
+      sections.forEach(function (section) {
+        if (section.heading.getBoundingClientRect().top <= 120) current = section.link;
+      });
+    }
+    if (current === activeLink) return;
+
+    if (activeLink) activeLink.classList.remove("active");
+    if (current) {
+      current.classList.add("active");
+      // 目錄過長時，讓目前項目保持在可視範圍
+      nav.scrollTop += current.getBoundingClientRect().top - nav.getBoundingClientRect().top - nav.clientHeight / 2;
+    }
+    activeLink = current;
+  }
+
+  window.addEventListener("scroll", function () {
+    if (isTicking) return;
+    isTicking = true;
+    requestAnimationFrame(update);
+  }, { passive: true });
+  update();
+}
+
+/* ============================================
+   COMMENTS (Utterances)
+   依目前深淺色載入，切換主題時同步
+   ============================================ */
+var UTTERANCES_ORIGIN = "https://utteranc.es";
+
+function getCommentsTheme() {
+  return document.documentElement.getAttribute("data-theme") === "light" ? "github-light" : "github-dark";
+}
+
+function initComments() {
+  var section = document.querySelector(".post-comments[data-utterances-repo]");
+  if (!section) return;
+
+  var script = document.createElement("script");
+  script.src = UTTERANCES_ORIGIN + "/client.js";
+  script.async = true;
+  script.crossOrigin = "anonymous";
+  script.setAttribute("repo", section.getAttribute("data-utterances-repo"));
+  script.setAttribute("issue-term", "pathname");
+  script.setAttribute("theme", getCommentsTheme());
+  section.appendChild(script);
+}
+
+function syncCommentsTheme() {
+  var frame = document.querySelector(".utterances-frame");
+  if (!frame) return;
+  frame.contentWindow.postMessage({ type: "set-theme", theme: getCommentsTheme() }, UTTERANCES_ORIGIN);
 }
