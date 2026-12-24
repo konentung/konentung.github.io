@@ -19,7 +19,9 @@
   --radius-sm: 10px;
   --radius-xs: 6px;
   --ease: cubic-bezier(0.25, 0.46, 0.45, 0.94);
-  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  /* 上面放淺色文字的實心底色；由 --steel 推算，自訂 --steel 時會一起變 */
+  --accent-solid: color-mix(in srgb, var(--steel) 66%, black);
 }
 
 /* Dark mode (default) */
@@ -31,14 +33,18 @@
   --bg-sidebar: rgba(20, 28, 26, 0.7);
   --text: var(--platinum);
   --text-secondary: var(--powder);
-  --text-muted: var(--slate);
+  --text-muted: #97A2B0;
+  --accent-text: color-mix(in srgb, var(--steel) 82%, white);
+  --alert-tip: #3fb950;
+  --alert-important: #b18cff;
+  --alert-warning: #d29922;
+  --alert-caution: #ff7b72;
   --border: rgba(125, 152, 161, 0.12);
   --border-hover: rgba(125, 152, 161, 0.3);
   --glow: rgba(125, 152, 161, 0.15);
   --glow-strong: rgba(125, 152, 161, 0.35);
   --code-bg: #0a0f0e;
   --shadow-card: 0 4px 24px rgba(0, 0, 0, 0.3);
-  --shadow-card-hover: 0 12px 40px rgba(0, 0, 0, 0.45);
 }
 
 /* Light mode */
@@ -49,22 +55,34 @@
   --bg-card-hover: rgba(255, 255, 255, 0.95);
   --bg-sidebar: rgba(238, 241, 239, 0.85);
   --text: var(--carbon);
-  --text-secondary: var(--slate);
-  --text-muted: var(--powder);
+  --text-secondary: #4E5561;
+  --text-muted: #5C6673;
+  --accent-text: color-mix(in srgb, var(--steel) 60%, black);
+  --alert-tip: #116329;
+  --alert-important: #6639ba;
+  --alert-warning: #7d4e00;
+  --alert-caution: #a40e26;
   --border: rgba(94, 101, 114, 0.12);
   --border-hover: rgba(94, 101, 114, 0.3);
   --glow: rgba(125, 152, 161, 0.1);
   --glow-strong: rgba(125, 152, 161, 0.25);
   --code-bg: var(--carbon);
   --shadow-card: 0 2px 12px rgba(28, 35, 33, 0.06);
-  --shadow-card-hover: 0 8px 30px rgba(28, 35, 33, 0.12);
 }
 
 /* ---- Reset ---- */
 *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
 html { font-size: 16px; scroll-behavior: smooth; }
 
-::selection { background: var(--steel); color: var(--platinum); }
+/* JS 以 hidden 屬性隱藏的元素，不受各組件的 display 設定影響 */
+[hidden] { display: none !important; }
+
+:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
+}
+
+::selection { background: var(--accent-solid); color: var(--platinum); }
 
 ::-webkit-scrollbar { width: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
@@ -85,8 +103,8 @@ a { color: inherit; text-decoration: none; }
 img { max-width: 100%; height: auto; }
 
 /* ============================================
-   GLOBAL 3D DEPTH SYSTEM
-   多層次立體深度，讓整個頁面有空間感
+   SURFACES
+   背景與主要區塊容器
    ============================================ */
 
 /* 底層背景紋理 */
@@ -102,7 +120,7 @@ body::before {
   z-index: -2;
 }
 
-/* 內凹容器效果 (sections) */
+/* 首頁區塊 */
 .home-section {
   position: relative;
   padding: 2rem;
@@ -116,22 +134,13 @@ body::before {
     inset 0 1px 0 rgba(255,255,255,0.04),
     inset 0 -1px 0 rgba(0,0,0,0.1),
     var(--shadow-card);
-  transition: box-shadow 0.4s var(--ease);
-}
-
-.home-section:hover {
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,0.06),
-    inset 0 -1px 0 rgba(0,0,0,0.1),
-    var(--shadow-card-hover),
-    0 0 40px var(--glow);
 }
 
 [data-theme="light"] .home-section {
   background: rgba(255,255,255,0.5);
 }
 
-/* Page hero 立體感 */
+/* 列表頁標題區 */
 .page-hero {
   position: relative;
   background: var(--bg-card);
@@ -151,7 +160,7 @@ body::before {
   background: rgba(255,255,255,0.5);
 }
 
-/* Post single 立體容器 */
+/* 文章標題區 */
 .post-header {
   position: relative;
   background: var(--bg-card);
@@ -173,87 +182,26 @@ body::before {
 /* ============================================
    KEYFRAMES
    ============================================ */
-@keyframes float {
-  0%, 100% { transform: translateY(0) rotateY(0); }
-  50% { transform: translateY(-6px) rotateY(2deg); }
-}
-
-@keyframes revealUp {
-  from { opacity: 0; transform: translateY(40px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes pulse {
-  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 var(--glow-strong); }
-  50% { opacity: 0.8; box-shadow: 0 0 0 8px transparent; }
-}
-
-@keyframes glitch {
-  0%, 100% { text-shadow: 2px 0 var(--steel), -2px 0 var(--slate); }
-  25% { text-shadow: -2px -1px var(--steel), 2px 1px var(--slate); }
-  50% { text-shadow: 1px 2px var(--steel), -1px -2px var(--slate); }
-  75% { text-shadow: -1px 1px var(--steel), 1px -1px var(--slate); }
-}
-
-@keyframes shimmer {
-  0% { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
-}
-
-@keyframes orbFloat1 {
-  0%, 100% { transform: translate(0, 0) scale(1); }
-  25% { transform: translate(60px, -40px) scale(1.1); }
-  50% { transform: translate(-30px, -70px) scale(0.95); }
-  75% { transform: translate(40px, 20px) scale(1.05); }
-}
-
-@keyframes orbFloat2 {
-  0%, 100% { transform: translate(0, 0) scale(1); }
-  25% { transform: translate(-50px, 30px) scale(1.08); }
-  50% { transform: translate(40px, 50px) scale(0.92); }
-  75% { transform: translate(-20px, -40px) scale(1.03); }
-}
-
-@keyframes orbFloat3 {
-  0%, 100% { transform: translate(0, 0) scale(1); }
-  25% { transform: translate(30px, 50px) scale(0.95); }
-  50% { transform: translate(-60px, -20px) scale(1.1); }
-  75% { transform: translate(20px, -50px) scale(1); }
-}
-
-@keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
 @keyframes blink {
   0%, 100% { opacity: 1; }
   50% { opacity: 0; }
 }
 
-/* ---- Reveal Animation ---- */
-.reveal {
-  opacity: 0;
-  transform: translateY(40px);
-}
-
-.reveal.visible {
-  animation: revealUp 0.7s var(--ease) forwards;
-  animation-delay: var(--delay, 0s);
-}
-
 /* ============================================
-   3D FLOATING SIDEBAR
+   SIDEBAR
+   圖示的左邊距固定，展開只增加寬度，文字原本就在版面內，圖示與高度都不會動
    ============================================ */
 .sidebar {
+  /* 收合時內容區的寬度：扣掉左右 padding 與邊框 */
+  --sidebar-rail: calc(var(--sidebar-w) - 18px);
+
   position: fixed;
   left: 16px;
   top: 50%;
   transform: translateY(-50%);
   width: var(--sidebar-w);
   z-index: 1000;
-  perspective: 800px;
-  transition: width 0.35s var(--ease);
+  transition: width 0.25s var(--ease);
 }
 
 .sidebar-inner {
@@ -265,39 +213,23 @@ body::before {
   padding: 16px 8px;
   display: flex;
   flex-direction: column;
-  align-items: center;
   gap: 4px;
+  overflow: hidden;
   box-shadow:
     0 8px 32px rgba(0, 0, 0, 0.2),
-    0 0 0 1px var(--border),
     inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  transform-style: preserve-3d;
-  animation: float 6s var(--ease) infinite;
-  transition: all 0.35s var(--ease);
-}
-
-.sidebar:hover .sidebar-inner {
-  box-shadow:
-    0 16px 48px rgba(0, 0, 0, 0.3),
-    0 0 0 1px var(--border-hover),
-    0 0 40px var(--glow),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  transform: translateZ(10px);
 }
 
 /* Brand */
 .sidebar-brand {
-  padding: 4px 0 12px;
+  padding: 4px 0 12px calc((var(--sidebar-rail) - 38px) / 2);
   border-bottom: 1px solid var(--border);
-  width: 100%;
-  text-align: center;
 }
 
 .brand-link {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 12px;
 }
 
 .brand-icon,
@@ -305,14 +237,14 @@ body::before {
   width: 38px;
   height: 38px;
   border-radius: 12px;
-  transition: transform 0.3s var(--spring), box-shadow 0.3s var(--ease);
+  flex-shrink: 0;
 }
 
 .brand-icon {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, var(--steel), var(--slate));
+  background: linear-gradient(135deg, var(--accent-solid), var(--slate));
   color: var(--platinum);
   font-weight: 900;
   font-size: 1.1rem;
@@ -323,31 +255,25 @@ body::before {
   border-radius: 50%;
 }
 
-.brand-link:hover .brand-icon,
-.brand-link:hover .brand-avatar {
-  transform: scale(1.1) rotateZ(-5deg);
-  box-shadow: 0 4px 16px var(--glow-strong);
-}
-
 .brand-name {
-  display: none;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-secondary);
 }
 
-.sidebar:hover .brand-name {
-  display: block;
-  font-size: 0.7rem;
-  opacity: 0.6;
-  animation: fadeIn 0.2s var(--ease);
+.brand-link:hover .brand-name {
+  color: var(--text);
 }
 
 /* Nav items */
 .sidebar-nav {
   display: flex;
   flex-direction: column;
-  align-items: center;
   gap: 4px;
   padding: 8px 0;
-  width: 100%;
   flex: 1;
   justify-content: center;
 }
@@ -355,109 +281,69 @@ body::before {
 .nav-item {
   display: flex;
   align-items: center;
-  justify-content: center;
   gap: 12px;
-  padding: 10px 0;
   width: 100%;
+  padding: 10px 0 10px calc((var(--sidebar-rail) - 20px) / 2);
+  border-radius: var(--radius-sm);
   color: var(--text-muted);
   position: relative;
-  transition: color 0.25s var(--ease), transform 0.25s var(--spring);
+  transition: color 0.2s var(--ease), background-color 0.2s var(--ease);
   cursor: pointer;
 }
 
-/* 確保 icon 在收合時精確置中 */
-.nav-item .nav-icon {
-  min-width: 20px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.nav-item:hover {
+  color: var(--text);
 }
 
-.nav-item::before {
+.nav-item.active {
+  color: var(--text);
+  background-color: var(--glow-strong);
+}
+
+/* 目前頁面的左側標示 */
+.nav-item.active::before {
   content: "";
   position: absolute;
   left: 0;
-  top: 50%;
-  transform: translateY(-50%) scaleY(0);
+  top: calc(50% - 10px);
   width: 3px;
-  height: 24px;
-  background: var(--steel);
+  height: 20px;
+  background: var(--accent-text);
   border-radius: 0 3px 3px 0;
-  transition: transform 0.3s var(--spring);
 }
 
-.nav-item:hover,
-.nav-item.active {
-  color: var(--text);
-  transform: translateX(2px);
-}
-
-.nav-item.active::before {
-  transform: translateY(-50%) scaleY(1);
-}
-
-.nav-item:hover::before {
-  transform: translateY(-50%) scaleY(0.6);
+/* 側欄會裁切超出範圍的內容，焦點框畫在內側 */
+.nav-item:focus-visible {
+  outline-offset: -2px;
 }
 
 .nav-icon {
   flex-shrink: 0;
-  transition: transform 0.3s var(--spring);
-}
-
-.nav-item:hover .nav-icon {
-  transform: scale(1.15);
 }
 
 .nav-label {
-  display: none;
-  white-space: nowrap;
-  font-weight: 500;
-}
-
-.sidebar:hover .nav-label {
-  display: inline;
   font-size: 0.85rem;
-  opacity: 1;
-  animation: fadeIn 0.2s var(--ease);
-}
-
-.sidebar:hover {
-  width: var(--sidebar-w-expanded);
-}
-
-.sidebar:hover .nav-item {
-  justify-content: flex-start;
-  padding-left: 20px;
-}
-
-/* Tooltip on collapsed state */
-.nav-item[data-tooltip] {
-  position: relative;
-}
-
-.nav-item[data-tooltip]::after {
-  content: attr(data-tooltip);
-  position: absolute;
-  left: calc(100% + 12px);
-  top: 50%;
-  transform: translateY(-50%) scale(0.8);
-  background: var(--carbon);
-  color: var(--platinum);
-  font-size: 0.75rem;
   font-weight: 500;
-  padding: 4px 10px;
-  border-radius: 6px;
+  line-height: 20px;
+}
+
+/* 收合時只隱藏文字，仍保留給螢幕閱讀器 */
+.brand-name,
+.nav-label {
   white-space: nowrap;
   opacity: 0;
-  pointer-events: none;
-  transition: all 0.2s var(--ease);
-  z-index: 100;
+  transition: opacity 0.2s var(--ease), color 0.2s var(--ease);
 }
 
-.sidebar:not(:hover) .nav-item:hover[data-tooltip]::after {
-  opacity: 1;
-  transform: translateY(-50%) scale(1);
+@media (min-width: 901px) {
+  .sidebar:is(:hover, :has(:focus-visible)) {
+    width: var(--sidebar-w-expanded);
+  }
+
+  .sidebar:is(:hover, :has(:focus-visible)) .brand-name,
+  .sidebar:is(:hover, :has(:focus-visible)) .nav-label {
+    opacity: 1;
+  }
 }
 
 /* ============================================
@@ -479,22 +365,13 @@ body::before {
   margin: 0 auto 1.25rem;
   border-radius: 50%;
   overflow: hidden;
-  background: linear-gradient(135deg, var(--steel), var(--slate));
+  background: linear-gradient(135deg, var(--accent-solid), var(--slate));
   display: flex;
   align-items: center;
   justify-content: center;
   box-shadow:
     0 4px 20px var(--glow),
     0 0 0 3px var(--border),
-    0 0 0 6px var(--glow);
-  transition: transform 0.4s var(--spring), box-shadow 0.4s var(--ease);
-}
-
-.about-avatar:hover {
-  transform: scale(1.08) rotateZ(-3deg);
-  box-shadow:
-    0 8px 32px var(--glow-strong),
-    0 0 0 3px var(--border-hover),
     0 0 0 6px var(--glow);
 }
 
@@ -547,15 +424,13 @@ body::before {
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   color: inherit;
-  transition: all 0.3s var(--ease);
+  transition: background-color 0.2s var(--ease), border-color 0.2s var(--ease);
   text-align: left;
 }
 
 .social-card:hover {
   background: var(--bg-card-hover);
   border-color: var(--border-hover);
-  transform: translateX(6px) translateZ(8px);
-  box-shadow: var(--shadow-card), 0 0 20px var(--glow);
 }
 
 .social-card-icon {
@@ -566,15 +441,8 @@ body::before {
   justify-content: center;
   background: var(--glow);
   border-radius: 12px;
-  color: var(--steel);
+  color: var(--accent-text);
   flex-shrink: 0;
-  transition: all 0.3s var(--ease);
-}
-
-.social-card:hover .social-card-icon {
-  background: var(--steel);
-  color: var(--platinum);
-  transform: scale(1.08);
 }
 
 .social-card-info {
@@ -596,15 +464,12 @@ body::before {
 
 .social-card-arrow {
   color: var(--text-muted);
-  opacity: 0;
-  transform: translateX(-6px);
-  transition: all 0.25s var(--ease);
+  transition: color 0.2s var(--ease);
   flex-shrink: 0;
 }
 
 .social-card:hover .social-card-arrow {
-  opacity: 1;
-  transform: translateX(0);
+  color: var(--text);
 }
 
 /* ============================================
@@ -622,7 +487,6 @@ body::before {
   display: grid;
   grid-template-columns: 1fr min(860px, 100%) 1fr;
   grid-template-rows: 1fr auto;
-  transition: margin-left 0.35s var(--ease);
 }
 
 /* 所有直接子元素都放在中間欄；min-width 讓長程式碼在自己的區塊內捲動，不撐寬頁面 */
@@ -640,27 +504,7 @@ body::before {
   border-top: 1px solid var(--border);
 }
 
-/* ---- Floating content sections ---- */
-.home-section,
-.page-hero,
-.post-single,
-.terms-cloud,
-.error-page {
-  animation: contentFloat 8s var(--ease) infinite;
-}
-
-@keyframes contentFloat {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-4px); }
-}
-
-/* Parallax-like depth for cards on hover */
-a.card {
-  transform-style: preserve-3d;
-  perspective: 600px;
-}
-
-/* Floating background ambient particles */
+/* 背景柔光 */
 .main-wrapper::before {
   content: "";
   position: fixed;
@@ -673,7 +517,6 @@ a.card {
   filter: blur(100px);
   opacity: 0.06;
   pointer-events: none;
-  animation: orbFloat2 25s ease-in-out infinite;
   z-index: -1;
 }
 
@@ -689,7 +532,6 @@ a.card {
   filter: blur(90px);
   opacity: 0.05;
   pointer-events: none;
-  animation: orbFloat3 20s ease-in-out infinite;
   z-index: -1;
 }
 
@@ -718,15 +560,13 @@ a.card {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.3s var(--ease);
+  transition: color 0.2s var(--ease), border-color 0.2s var(--ease);
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
 }
 
 .theme-toggle:hover {
   border-color: var(--border-hover);
   color: var(--text);
-  transform: rotate(30deg) scale(1.1);
-  box-shadow: 0 4px 20px var(--glow);
 }
 
 [data-theme="dark"] .icon-moon { display: none; }
@@ -764,7 +604,7 @@ a.card {
     0 0 40px var(--glow);
 }
 
-/* Floating background orbs */
+/* 首屏背景柔光 */
 .hero-bg-orbs {
   position: absolute;
   inset: 0;
@@ -785,7 +625,6 @@ a.card {
   background: var(--steel);
   top: -50px;
   right: -80px;
-  animation: orbFloat1 18s ease-in-out infinite;
 }
 
 .orb-2 {
@@ -794,7 +633,6 @@ a.card {
   background: var(--slate);
   bottom: -30px;
   left: -40px;
-  animation: orbFloat2 22s ease-in-out infinite;
 }
 
 .orb-3 {
@@ -803,7 +641,6 @@ a.card {
   background: var(--powder);
   top: 40%;
   left: 50%;
-  animation: orbFloat3 15s ease-in-out infinite;
 }
 
 [data-theme="light"] .orb { opacity: 0.2; }
@@ -821,12 +658,10 @@ a.card {
   letter-spacing: -1.5px;
   line-height: 1.1;
   margin-bottom: 1.25rem;
-  background: linear-gradient(135deg, var(--text), var(--steel), var(--text));
-  background-size: 200% auto;
+  background: linear-gradient(135deg, var(--text), var(--accent-text));
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  animation: shimmer 4s linear infinite;
 }
 
 .hero-subtitle {
@@ -843,7 +678,7 @@ a.card {
 
 .typewriter::after {
   content: "|";
-  color: var(--steel);
+  color: var(--accent-text);
   animation: blink 0.8s step-end infinite;
   font-weight: 300;
   margin-left: 1px;
@@ -869,25 +704,16 @@ a.card {
   font-weight: 600;
   border: 1px solid transparent;
   cursor: pointer;
-  transition: all 0.3s var(--ease);
-  position: relative;
-  overflow: hidden;
+  transition: color 0.2s var(--ease), background-color 0.2s var(--ease), border-color 0.2s var(--ease);
 }
 
 .btn-glow {
-  background: linear-gradient(135deg, var(--steel), var(--slate));
+  background-color: var(--accent-solid);
   color: var(--platinum);
-  border-color: transparent;
-  box-shadow: 0 2px 16px var(--glow);
 }
 
 .btn-glow:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 6px 30px var(--glow-strong);
-}
-
-.btn-glow:active {
-  transform: translateY(-1px);
+  background-color: var(--slate);
 }
 
 .btn-outline {
@@ -900,7 +726,6 @@ a.card {
   border-color: var(--steel);
   color: var(--text);
   background: var(--glow);
-  transform: translateY(-3px);
 }
 
 /* ============================================
@@ -939,15 +764,15 @@ a.card {
   font-size: 0.85rem;
   font-weight: 500;
   color: var(--text-muted);
-  transition: color 0.2s, gap 0.2s;
+  transition: color 0.2s;
 }
 
 .section-link:hover {
-  color: var(--steel);
+  color: var(--text);
 }
 
 /* ============================================
-   PAGE HERO (list pages) - base styles merged with 3D section above
+   PAGE HERO (list pages) - container styles in SURFACES
    ============================================ */
 
 .page-title {
@@ -988,7 +813,7 @@ a.card {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   overflow: hidden;
-  transition: all 0.35s var(--ease);
+  transition: background-color 0.2s var(--ease), border-color 0.2s var(--ease);
   position: relative;
   color: inherit;
   box-shadow: var(--shadow-card);
@@ -997,18 +822,13 @@ a.card {
 a.card:hover {
   background: var(--bg-card-hover);
   border-color: var(--border-hover);
-  transform: translateY(-8px) scale(1.01);
-  box-shadow: var(--shadow-card-hover), 0 0 30px var(--glow);
-}
-
-a.card:active {
-  transform: translateY(-4px) scale(1.005);
 }
 
 /* Card cover image */
+/* 固定高度，圖片載入時不會推動下方內容 */
 .card-cover {
   overflow: hidden;
-  max-height: 180px;
+  height: 180px;
 }
 
 .card-cover img {
@@ -1016,11 +836,6 @@ a.card:active {
   height: 100%;
   object-fit: cover;
   border-radius: 0;
-  transition: transform 0.5s var(--ease);
-}
-
-a.card:hover .card-cover img {
-  transform: scale(1.06);
 }
 
 /* Card body */
@@ -1077,26 +892,11 @@ a.card:hover .card-cover img {
 .mini-tag {
   font-size: 0.7rem;
   font-weight: 500;
-  color: var(--steel);
+  color: var(--accent-text);
   background: var(--glow);
   padding: 0.15rem 0.55rem;
   border-radius: 50px;
   letter-spacing: 0.3px;
-}
-
-.card-arrow {
-  position: absolute;
-  bottom: 16px;
-  right: 16px;
-  color: var(--text-muted);
-  opacity: 0;
-  transform: translateX(-8px);
-  transition: all 0.3s var(--ease);
-}
-
-a.card:hover .card-arrow {
-  opacity: 1;
-  transform: translateX(0);
 }
 
 /* Card badge */
@@ -1109,23 +909,10 @@ a.card:hover .card-arrow {
   text-transform: uppercase;
   letter-spacing: 1.2px;
   color: var(--platinum);
-  background: linear-gradient(135deg, var(--steel), var(--slate));
+  background: var(--accent-solid);
   padding: 0.2rem 0.65rem;
   border-radius: 50px;
   z-index: 2;
-}
-
-.card-badge.pulse {
-  animation: pulse 2.5s ease-in-out infinite;
-}
-
-/* Card variants */
-.card-project {
-  border-left: 3px solid var(--slate);
-}
-
-.card-project:hover {
-  border-left-color: var(--steel);
 }
 
 /* ============================================
@@ -1144,25 +931,24 @@ a.card:hover .card-arrow {
   background: var(--bg-card);
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
-  transition: all 0.25s var(--ease);
+  transition: background-color 0.2s var(--ease), border-color 0.2s var(--ease);
   color: inherit;
   gap: 0.75rem;
 }
 
 .note-item:hover {
   background: var(--bg-card-hover);
-  border-color: var(--border);
-  transform: translateX(6px);
-  box-shadow: var(--shadow-card);
+  border-color: var(--border-hover);
 }
 
-.note-title {
+.note-item .note-title {
   flex: 1;
+  min-width: 0;
   font-weight: 600;
   font-size: 0.95rem;
 }
 
-.note-meta {
+.note-item .note-meta {
   font-size: 0.8rem;
   color: var(--text-muted);
   flex-shrink: 0;
@@ -1170,13 +956,12 @@ a.card:hover .card-arrow {
 
 .note-arrow {
   color: var(--text-muted);
-  opacity: 0;
-  transition: opacity 0.2s;
+  transition: color 0.2s var(--ease);
   flex-shrink: 0;
 }
 
 .note-item:hover .note-arrow {
-  opacity: 1;
+  color: var(--text);
 }
 
 /* ============================================
@@ -1186,7 +971,7 @@ a.card:hover .card-arrow {
   max-width: 100%;
 }
 
-/* .post-header styles merged into 3D depth system above */
+/* .post-header container styles in SURFACES */
 
 .post-meta-top {
   display: flex;
@@ -1199,7 +984,7 @@ a.card:hover .card-arrow {
 
 .post-section {
   font-weight: 600;
-  color: var(--steel);
+  color: var(--accent-text);
   text-transform: uppercase;
   letter-spacing: 0.8px;
   font-size: 0.75rem;
@@ -1223,19 +1008,17 @@ a.card:hover .card-arrow {
   display: inline-block;
   font-size: 0.78rem;
   font-weight: 500;
-  color: var(--steel);
+  color: var(--accent-text);
   background: var(--glow);
   border: 1px solid var(--border);
   padding: 0.2rem 0.7rem;
   border-radius: 50px;
-  transition: all 0.25s var(--ease);
+  transition: color 0.2s var(--ease), border-color 0.2s var(--ease);
 }
 
 .tag-pill:hover {
-  background: var(--steel);
-  color: var(--platinum);
-  border-color: var(--steel);
-  transform: translateY(-2px);
+  color: var(--text);
+  border-color: var(--accent-text);
 }
 
 .post-cover {
@@ -1244,14 +1027,13 @@ a.card:hover .card-arrow {
   overflow: hidden;
 }
 
+/* 固定比例並完整顯示圖片，載入前後高度相同 */
 .post-cover img {
   width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  background: var(--bg-card);
   border-radius: 0;
-  transition: transform 0.6s var(--ease);
-}
-
-.post-cover:hover img {
-  transform: scale(1.03);
 }
 
 /* ============================================
@@ -1316,7 +1098,7 @@ a.card:hover .card-arrow {
   padding: 0.15rem 0.45rem;
   border-radius: 4px;
   font-size: 0.87em;
-  color: var(--steel);
+  color: var(--accent-text);
   border: 1px solid var(--border);
 }
 
@@ -1346,24 +1128,29 @@ a.card:hover .card-arrow {
   background: rgba(125, 152, 161, 0.15);
   border: 1px solid var(--border);
   border-radius: 6px;
-  color: var(--text-muted);
+  color: var(--powder);
   cursor: pointer;
   opacity: 0;
-  transition: opacity 0.2s, background 0.2s, color 0.2s;
+  transition: opacity 0.2s, background-color 0.2s, color 0.2s, border-color 0.2s;
   z-index: 2;
 }
-pre:hover .code-copy-btn {
+pre:hover .code-copy-btn,
+.code-copy-btn:focus-visible {
   opacity: 1;
 }
+/* 觸控裝置沒有 hover，複製按鈕直接顯示 */
+@media (hover: none) {
+  .code-copy-btn { opacity: 1; }
+}
 .code-copy-btn:hover {
-  background: var(--steel);
+  background: var(--accent-solid);
   color: var(--platinum);
   border-color: var(--steel);
 }
 .code-copy-btn.copied {
   opacity: 1;
-  background: #3fb950;
-  border-color: #3fb950;
+  background: #238636;
+  border-color: #238636;
   color: #fff;
 }
 
@@ -1426,9 +1213,9 @@ pre:hover .code-copy-btn {
 }
 
 .post-content a {
-  color: var(--steel);
-  border-bottom: 1px solid var(--border);
-  transition: all 0.2s;
+  color: var(--accent-text);
+  border-bottom: 1px solid var(--border-hover);
+  transition: color 0.2s, border-color 0.2s;
 }
 
 .post-content a:hover {
@@ -1443,8 +1230,7 @@ pre:hover .code-copy-btn {
   overflow: hidden;
 }
 
-.post-content figure img { transition: transform 0.5s var(--ease); border-radius: 0; }
-.post-content figure:hover img { transform: scale(1.03); }
+.post-content figure img { border-radius: 0; }
 
 .post-content figcaption {
   font-size: 0.85rem;
@@ -1494,15 +1280,13 @@ pre:hover .code-copy-btn {
   background: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  transition: all 0.3s var(--ease);
+  transition: background-color 0.2s var(--ease), border-color 0.2s var(--ease);
   color: inherit;
 }
 
 .post-nav-card:hover {
   border-color: var(--border-hover);
   background: var(--bg-card-hover);
-  transform: translateY(-4px);
-  box-shadow: var(--shadow-card);
 }
 
 .post-nav-card.next { text-align: right; }
@@ -1512,7 +1296,7 @@ pre:hover .code-copy-btn {
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.8px;
-  color: var(--steel);
+  color: var(--accent-text);
 }
 
 .nav-title {
@@ -1542,16 +1326,14 @@ a.term-pill {
   font-weight: 500;
   font-size: 0.9rem;
   color: var(--text);
-  transition: all 0.3s var(--ease);
+  transition: background-color 0.2s var(--ease), border-color 0.2s var(--ease);
   backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 
 a.term-pill:hover {
-  background: var(--steel);
-  color: var(--platinum);
-  border-color: var(--steel);
-  transform: translateY(-3px) scale(1.03);
-  box-shadow: 0 4px 20px var(--glow-strong);
+  background: var(--bg-card-hover);
+  border-color: var(--accent-text);
 }
 
 .term-count {
@@ -1561,12 +1343,6 @@ a.term-pill:hover {
   padding: 0.1rem 0.45rem;
   border-radius: 50px;
   color: var(--text-muted);
-  transition: all 0.3s;
-}
-
-a.term-pill:hover .term-count {
-  background: rgba(255, 255, 255, 0.2);
-  color: var(--platinum);
 }
 
 /* ============================================
@@ -1594,20 +1370,18 @@ a.term-pill:hover .term-count {
   color: var(--text-muted);
   border: 1px solid var(--border);
   background: var(--bg-card);
-  transition: all 0.25s var(--ease);
+  transition: color 0.2s var(--ease), border-color 0.2s var(--ease);
 }
 
 .page-item .page-link:hover {
-  background: var(--steel);
-  color: var(--platinum);
-  border-color: var(--steel);
-  transform: translateY(-2px);
+  color: var(--text);
+  border-color: var(--accent-text);
 }
 
 .page-item.active .page-link {
-  background: var(--steel);
+  background: var(--accent-solid);
   color: var(--platinum);
-  border-color: var(--steel);
+  border-color: var(--accent-solid);
 }
 
 .page-item.disabled .page-link {
@@ -1633,7 +1407,6 @@ a.term-pill:hover .term-count {
   letter-spacing: -4px;
   line-height: 1;
   margin-bottom: 1rem;
-  animation: glitch 2s ease-in-out infinite;
   color: var(--text);
 }
 
@@ -1650,20 +1423,18 @@ a.term-pill:hover .term-count {
   width: 24px;
   height: 1px;
   background: var(--border);
-  margin: 6px 0;
+  margin: 6px 0 6px calc((var(--sidebar-rail) - 24px) / 2);
   flex-shrink: 0;
 }
 
 /* 底部小圓點標記 */
 .sidebar-bottom {
-  padding-top: 8px;
+  padding: 8px 0 0 calc((var(--sidebar-rail) - 6px) / 2);
   border-top: 1px solid var(--border);
-  width: 100%;
-  display: flex;
-  justify-content: center;
 }
 
 .sidebar-dot {
+  display: block;
   width: 6px;
   height: 6px;
   border-radius: 50%;
@@ -1671,28 +1442,12 @@ a.term-pill:hover .term-count {
   opacity: 0.4;
 }
 
+/* 清除按鈕的瀏覽器預設外觀，其餘沿用 .nav-item */
 button.search-trigger {
   background: none;
   border: none;
-  cursor: pointer;
   font-family: inherit;
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  padding: 10px 0;
-  color: var(--text-muted);
-  transition: color 0.25s var(--ease), transform 0.25s var(--spring);
-}
-
-button.search-trigger:hover {
-  color: var(--text);
-}
-
-.sidebar:hover button.search-trigger {
-  justify-content: flex-start;
-  padding-left: 20px;
+  text-align: left;
 }
 
 /* ============================================
@@ -1729,12 +1484,6 @@ button.search-trigger:hover {
     0 24px 80px rgba(0, 0, 0, 0.4),
     0 0 60px var(--glow);
   overflow: hidden;
-  transform: translateY(-20px) scale(0.96);
-  transition: transform 0.3s var(--spring);
-}
-
-.search-overlay.active .search-modal {
-  transform: translateY(0) scale(1);
 }
 
 [data-theme="light"] .search-modal {
@@ -1809,7 +1558,6 @@ button.search-trigger:hover {
 .search-shortcut {
   font-size: 0.8rem;
   color: var(--text-muted);
-  opacity: 0.7;
 }
 
 .search-shortcut kbd {
@@ -1847,7 +1595,7 @@ button.search-trigger:hover {
   justify-content: center;
   background: var(--glow);
   border-radius: 8px;
-  color: var(--steel);
+  color: var(--accent-text);
   flex-shrink: 0;
   font-size: 0.7rem;
   font-weight: 700;
@@ -1856,7 +1604,7 @@ button.search-trigger:hover {
 
 .search-result:hover .search-result-icon,
 .search-result.active .search-result-icon {
-  background: var(--steel);
+  background: var(--accent-solid);
   color: var(--platinum);
 }
 
@@ -1955,7 +1703,7 @@ button.search-trigger:hover {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 1.2px;
-  color: var(--steel);
+  color: var(--accent-text);
   padding: 0 0 0.6rem;
   display: flex;
   align-items: center;
@@ -1985,7 +1733,7 @@ button.search-trigger:hover {
   gap: 1rem;
   padding: 1rem 1.25rem;
   color: inherit;
-  transition: all 0.25s var(--ease);
+  transition: background-color 0.2s var(--ease), border-color 0.2s var(--ease);
   border-left: 3px solid transparent;
 }
 
@@ -2030,26 +1778,16 @@ button.search-trigger:hover {
   border: 1px solid var(--border);
   padding: 0.15rem 0.55rem;
   border-radius: 50px;
-  transition: all 0.2s var(--ease);
-}
-
-.note-row:hover .note-row-tag {
-  background: var(--bg-card);
-  border-color: var(--steel);
-  color: var(--steel);
 }
 
 .note-row-arrow {
   color: var(--text-muted);
-  opacity: 0;
-  transform: translateX(-4px);
-  transition: all 0.2s var(--ease);
+  transition: color 0.2s var(--ease);
   flex-shrink: 0;
 }
 
 .note-row:hover .note-row-arrow {
-  opacity: 1;
-  transform: translateX(0);
+  color: var(--text);
 }
 
 /* ============================================
@@ -2077,10 +1815,10 @@ button.search-trigger:hover {
 }
 
 .note-back:hover {
-  color: var(--steel);
+  color: var(--text);
 }
 
-.note-title {
+.note-header .note-title {
   font-size: 1.6rem;
   font-weight: 800;
   line-height: 1.3;
@@ -2088,7 +1826,7 @@ button.search-trigger:hover {
   letter-spacing: -0.5px;
 }
 
-.note-meta {
+.note-header .note-meta {
   display: flex;
   align-items: center;
   gap: 0.6rem;
@@ -2100,7 +1838,7 @@ button.search-trigger:hover {
 .note-category {
   font-size: 0.72rem;
   font-weight: 600;
-  color: var(--steel);
+  color: var(--accent-text);
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
@@ -2163,7 +1901,7 @@ button.search-trigger:hover {
   padding: 0.12rem 0.4rem;
   border-radius: 3px;
   font-size: 0.85em;
-  color: var(--steel);
+  color: var(--accent-text);
   border: 1px solid var(--border);
 }
 
@@ -2230,9 +1968,9 @@ button.search-trigger:hover {
 .note-content tbody tr:last-child td { border-bottom: none; }
 
 .note-content a {
-  color: var(--steel);
-  border-bottom: 1px solid var(--border);
-  transition: all 0.2s;
+  color: var(--accent-text);
+  border-bottom: 1px solid var(--border-hover);
+  transition: color 0.2s, border-color 0.2s;
 }
 
 .note-content a:hover {
@@ -2275,7 +2013,7 @@ button.search-trigger:hover {
   padding: 0.5rem 0.75rem;
   border-radius: var(--radius-xs);
   border: 1px solid var(--border);
-  transition: all 0.25s var(--ease);
+  transition: color 0.2s var(--ease), background-color 0.2s var(--ease), border-color 0.2s var(--ease);
   max-width: 45%;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2296,7 +2034,7 @@ button.search-trigger:hover {
 
 @media (max-width: 480px) {
   .note-row-tags { display: none; }
-  .note-title { font-size: 1.3rem; }
+  .note-header .note-title { font-size: 1.3rem; }
   .note-nav { flex-direction: column; }
   .note-nav-link { max-width: 100%; }
 }
@@ -2336,7 +2074,7 @@ button.search-trigger:hover {
   margin-left: auto;
   font-size: 0.8rem;
   font-weight: 500;
-  color: var(--steel);
+  color: var(--accent-text);
   transition: color 0.2s;
 }
 
@@ -2358,13 +2096,6 @@ button.search-trigger:hover {
   background: var(--glow);
   border-radius: var(--radius-sm);
   border: 1px solid var(--border);
-  transition: all 0.25s var(--ease);
-}
-
-.gh-stat:hover {
-  border-color: var(--border-hover);
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px var(--glow);
 }
 
 .gh-stat-value {
@@ -2541,7 +2272,7 @@ button.search-trigger:hover {
   height: 2px;
   background: var(--text-secondary);
   border-radius: 2px;
-  transition: all 0.3s var(--ease);
+  transition: transform 0.3s var(--ease), opacity 0.3s var(--ease);
 }
 
 .mobile-menu-btn.active span:nth-child(1) { transform: rotate(45deg) translate(4px, 5px); }
@@ -2549,48 +2280,57 @@ button.search-trigger:hover {
 .mobile-menu-btn.active span:nth-child(3) { transform: rotate(-45deg) translate(4px, -5px); }
 
 @media (max-width: 900px) {
+  /* 選單關閉時移出畫面並取消鍵盤焦點 */
   .sidebar {
     left: -280px;
     top: 0;
     transform: none;
     height: 100vh;
+    height: 100dvh;
     width: 260px;
-    transition: left 0.35s var(--ease);
+    visibility: hidden;
+    transition: left 0.3s var(--ease), visibility 0s 0.3s;
   }
 
   .sidebar.open {
     left: 0;
+    visibility: visible;
+    transition: left 0.3s var(--ease);
   }
 
   .sidebar-inner {
     height: 100%;
     border-radius: 0 20px 20px 0;
-    padding: 20px 16px;
-    animation: none;
+    padding: 18px 16px 20px;
+    overflow-y: auto;
   }
 
-  .sidebar.open .nav-label {
-    display: inline;
-    font-size: 0.9rem;
-    opacity: 1;
+  /* 左側留給固定在同一列的關閉按鈕 */
+  .sidebar-brand {
+    padding-left: 60px;
   }
 
-  .sidebar.open .nav-item,
-  .sidebar.open button.search-trigger {
+  .sidebar-nav {
     justify-content: flex-start;
-    padding-left: 12px;
+    padding-top: 1rem;
+  }
+
+  .nav-item {
+    padding-left: 14px;
     gap: 14px;
   }
 
-  .sidebar.open .brand-name {
-    display: block;
-    font-size: 0.75rem;
-    opacity: 0.6;
+  .nav-label {
+    font-size: 0.9rem;
   }
 
-  .sidebar.open .sidebar-nav {
-    justify-content: flex-start;
-    padding-top: 1rem;
+  .brand-name,
+  .nav-label {
+    opacity: 1;
+  }
+
+  .sidebar-divider {
+    margin-left: 12px;
   }
 
   .main-wrapper {
@@ -2669,31 +2409,31 @@ button.search-trigger:hover {
   border-color: var(--steel);
   background: rgba(125, 152, 161, 0.08);
 }
-.alert-note .alert-title { color: var(--steel); }
+.alert-note .alert-title { color: var(--accent-text); }
 
 .alert-tip {
   border-color: #3fb950;
   background: rgba(63, 185, 80, 0.08);
 }
-.alert-tip .alert-title { color: #3fb950; }
+.alert-tip .alert-title { color: var(--alert-tip); }
 
 .alert-important {
   border-color: #a371f7;
   background: rgba(163, 113, 247, 0.08);
 }
-.alert-important .alert-title { color: #a371f7; }
+.alert-important .alert-title { color: var(--alert-important); }
 
 .alert-warning {
   border-color: #d29922;
   background: rgba(210, 153, 34, 0.08);
 }
-.alert-warning .alert-title { color: #d29922; }
+.alert-warning .alert-title { color: var(--alert-warning); }
 
 .alert-caution {
   border-color: #f85149;
   background: rgba(248, 81, 73, 0.08);
 }
-.alert-caution .alert-title { color: #f85149; }
+.alert-caution .alert-title { color: var(--alert-caution); }
 
 /* ============================================
    Table of Contents
@@ -2708,7 +2448,6 @@ button.search-trigger:hover {
   transform: translateY(-50%);
   width: 200px;
   z-index: 1000;
-  perspective: 800px;
 }
 .toc-container {
   background: var(--bg-sidebar);
@@ -2720,19 +2459,7 @@ button.search-trigger:hover {
   padding: 20px 16px;
   box-shadow:
     0 8px 32px rgba(0, 0, 0, 0.2),
-    0 0 0 1px var(--border),
     inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  transform-style: preserve-3d;
-  animation: float 6s var(--ease) infinite;
-  transition: all 0.35s var(--ease);
-}
-.toc-sidebar:hover .toc-container {
-  box-shadow:
-    0 16px 48px rgba(0, 0, 0, 0.3),
-    0 0 0 1px var(--border-hover),
-    0 0 40px var(--glow),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  transform: translateZ(10px);
 }
 .toc-title {
   font-size: 0.78rem;
@@ -2770,8 +2497,8 @@ button.search-trigger:hover {
 }
 .toc-nav #TableOfContents a:hover,
 .toc-nav #TableOfContents a.active {
-  color: var(--steel);
-  border-left-color: var(--steel);
+  color: var(--text);
+  border-left-color: var(--accent-text);
 }
 
 @media (max-width: 1400px) {
@@ -2808,17 +2535,13 @@ button.search-trigger:hover {
   background: var(--glow);
   border: 1px solid var(--border);
   color: var(--text-secondary);
-  transition: all 0.25s var(--ease);
+  transition: color 0.2s var(--ease), border-color 0.2s var(--ease);
   text-decoration: none;
 }
 .share-btn:hover {
-  transform: translateY(-2px);
-  color: var(--platinum);
-  box-shadow: 0 4px 12px var(--glow);
+  color: var(--text);
+  border-color: var(--accent-text);
 }
-.share-twitter:hover { background: #1da1f2; border-color: #1da1f2; }
-.share-facebook:hover { background: #4267b2; border-color: #4267b2; }
-.share-whatsapp:hover { background: #25d366; border-color: #25d366; }
 
 /* ============================================
    Comments
@@ -2844,8 +2567,10 @@ button.search-trigger:hover {
 .post-figure {
   margin: 1.5rem 0;
 }
+/* 載入前先以 16:9 預留空間，載入後改用圖片原本的比例 */
 .post-figure img {
   width: 100%;
+  aspect-ratio: auto 16 / 9;
   border-radius: var(--radius-sm);
 }
 .post-figure figcaption {
@@ -2853,4 +2578,18 @@ button.search-trigger:hover {
   font-size: 0.82rem;
   color: var(--text-muted);
   margin-top: 0.5rem;
+}
+
+/* ============================================
+   Reduced motion
+   ============================================ */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+  }
 }

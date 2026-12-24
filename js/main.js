@@ -1,6 +1,6 @@
 /**
  * hugo-theme-drift - Main JS
- * Handles: theme toggle, typewriter, scroll reveals, sidebar, mobile nav, 3D tilt, search,
+ * Handles: theme toggle, typewriter, sidebar, mobile nav, search,
  *          GitHub stats, code copy, table of contents, comments
  */
 
@@ -12,12 +12,25 @@ function formatText(template, value) {
   return template.replace("%s", function () { return value; });
 }
 
+// 跳脫要放進 innerHTML 的文字
+var HTML_ENTITIES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, function (char) { return HTML_ENTITIES[char]; });
+}
+
+// 讀取 JSON，HTTP 狀態不是 2xx 時視為失敗
+function fetchJson(url) {
+  return fetch(url).then(function (res) {
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    return res.json();
+  });
+}
+
 document.addEventListener("DOMContentLoaded", function () {
   initThemeToggle();
   initTypewriter();
-  initScrollReveal();
   initMobileNav();
-  initCardTilt();
   initSearch();
   initGitHub();
   initCodeCopy();
@@ -27,133 +40,105 @@ document.addEventListener("DOMContentLoaded", function () {
 
 /* ============================================
    THEME TOGGLE (dark/light)
+   已儲存的主題由 baseof.html 的 <head> 套用
    ============================================ */
 function initThemeToggle() {
   var toggle = document.querySelector(".theme-toggle");
   if (!toggle) return;
 
-  var saved = localStorage.getItem("theme");
-  if (saved) {
-    document.documentElement.setAttribute("data-theme", saved);
-  } else {
-    document.documentElement.setAttribute("data-theme", "dark");
-  }
-
   toggle.addEventListener("click", function () {
     var current = document.documentElement.getAttribute("data-theme");
     var next = current === "dark" ? "light" : "dark";
     document.documentElement.setAttribute("data-theme", next);
-    localStorage.setItem("theme", next);
+    try {
+      localStorage.setItem("theme", next);
+    } catch (error) { /* 無法儲存時，只在目前頁面生效 */ }
     syncCommentsTheme();
   });
 }
 
 /* ============================================
    TYPEWRITER EFFECT (with proper cursor tracking)
+   先保留完整文字的高度再逐字顯示，避免換行時推動下方內容
    ============================================ */
 function initTypewriter() {
   var elements = document.querySelectorAll(".typewriter");
+  var isReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   elements.forEach(function (el) {
     var text = el.getAttribute("data-text") || el.textContent;
-    el.textContent = "";
+    var container = el.parentElement;
     var index = 0;
 
-    function type() {
-      if (index < text.length) {
-        el.textContent += text.charAt(index);
-        index++;
-        setTimeout(type, 45 + Math.random() * 35);
-      }
+    // 以完整文字量出需要的高度，再還原成目前進度
+    function reserveHeight() {
+      container.style.minHeight = "";
+      el.textContent = text;
+      if (index >= text.length) return;
+      container.style.minHeight = container.getBoundingClientRect().height + "px";
+      el.textContent = text.slice(0, index);
     }
 
+    function type() {
+      if (index >= text.length) return;
+      index++;
+      el.textContent = text.slice(0, index);
+      setTimeout(type, 45 + Math.random() * 35);
+    }
+
+    if (isReducedMotion) index = text.length;
+    reserveHeight();
+    el.style.visibility = "";
+    if (isReducedMotion) return;
+
+    window.addEventListener("resize", reserveHeight);
+    // 字型載入後字寬會改變
+    if (document.fonts) document.fonts.ready.then(reserveHeight);
     setTimeout(type, 600);
-  });
-}
-
-/* ============================================
-   SCROLL REVEAL (IntersectionObserver)
-   ============================================ */
-function initScrollReveal() {
-  var revealElements = document.querySelectorAll(".reveal");
-  if (revealElements.length === 0) return;
-
-  var observer = new IntersectionObserver(
-    function (entries) {
-      entries.forEach(function (entry) {
-        if (entry.isIntersecting) {
-          entry.target.classList.add("visible");
-          observer.unobserve(entry.target);
-        }
-      });
-    },
-    { threshold: 0.08, rootMargin: "0px 0px -40px 0px" }
-  );
-
-  revealElements.forEach(function (el) {
-    observer.observe(el);
   });
 }
 
 /* ============================================
    MOBILE NAV & SIDEBAR
    ============================================ */
+
+// 開關手機側欄，並同步遮罩與按鈕狀態
+function setMobileNavOpen(isOpen) {
+  var sidebar = document.getElementById("sidebar");
+  var overlay = document.querySelector(".sidebar-overlay");
+  var menuBtn = document.querySelector(".mobile-menu-btn");
+  if (!sidebar || !overlay || !menuBtn) return;
+
+  sidebar.classList.toggle("open", isOpen);
+  overlay.classList.toggle("active", isOpen);
+  menuBtn.classList.toggle("active", isOpen);
+  menuBtn.setAttribute("aria-expanded", String(isOpen));
+}
+
 function initMobileNav() {
   var sidebar = document.getElementById("sidebar");
   var overlay = document.querySelector(".sidebar-overlay");
   var menuBtn = document.querySelector(".mobile-menu-btn");
-
-  if (!sidebar || !menuBtn) return;
-
-  function toggleSidebar() {
-    sidebar.classList.toggle("open");
-    overlay.classList.toggle("active");
-    menuBtn.classList.toggle("active");
-  }
+  if (!sidebar || !overlay || !menuBtn) return;
 
   function closeSidebar() {
-    sidebar.classList.remove("open");
-    overlay.classList.remove("active");
-    menuBtn.classList.remove("active");
+    setMobileNavOpen(false);
   }
 
-  menuBtn.addEventListener("click", toggleSidebar);
+  menuBtn.addEventListener("click", function () {
+    setMobileNavOpen(!sidebar.classList.contains("open"));
+  });
   overlay.addEventListener("click", closeSidebar);
 
-  var navItems = sidebar.querySelectorAll(".nav-item:not(.search-trigger)");
-  navItems.forEach(function (item) {
-    item.addEventListener("click", function () {
-      if (window.innerWidth <= 900) {
-        closeSidebar();
-      }
-    });
+  sidebar.querySelectorAll("a.nav-item").forEach(function (item) {
+    item.addEventListener("click", closeSidebar);
   });
-}
 
-/* ============================================
-   3D CARD TILT EFFECT
-   ============================================ */
-function initCardTilt() {
-  var cards = document.querySelectorAll("a.card, .social-card, .post-nav-card, .note-item");
-  if (cards.length === 0 || window.matchMedia("(max-width: 900px)").matches) return;
-
-  cards.forEach(function (card) {
-    card.addEventListener("mousemove", function (e) {
-      var rect = card.getBoundingClientRect();
-      var x = e.clientX - rect.left;
-      var y = e.clientY - rect.top;
-      var centerX = rect.width / 2;
-      var centerY = rect.height / 2;
-      var rotateX = ((y - centerY) / centerY) * -4;
-      var rotateY = ((x - centerX) / centerX) * 4;
-
-      card.style.transform =
-        "perspective(600px) rotateX(" + rotateX + "deg) rotateY(" + rotateY + "deg) translateY(-8px) scale(1.01)";
-    });
-
-    card.addEventListener("mouseleave", function () {
-      card.style.transform = "";
-    });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && sidebar.classList.contains("open")) {
+      closeSidebar();
+      menuBtn.focus();
+    }
   });
 }
 
@@ -171,6 +156,7 @@ function initSearch() {
 
   var defaultHtml = resultsContainer.innerHTML;
   var searchIndex = null;
+  var isIndexLoading = false;
   var activeIndex = -1;
 
   // Section icon map
@@ -182,14 +168,20 @@ function initSearch() {
   };
 
   function openSearch() {
+    setMobileNavOpen(false);
     overlay.classList.add("active");
     input.value = "";
-    input.focus();
+    focusInput();
     activeIndex = -1;
     showDefault();
-    if (!searchIndex) {
-      loadIndex();
-    }
+    loadIndex();
+  }
+
+  // 淡入動畫的第一格輸入框仍是隱藏狀態、無法取得焦點，因此逐格重試
+  function focusInput() {
+    if (!overlay.classList.contains("active")) return;
+    input.focus();
+    if (document.activeElement !== input) requestAnimationFrame(focusInput);
   }
 
   function closeSearch() {
@@ -201,39 +193,40 @@ function initSearch() {
     resultsContainer.innerHTML = defaultHtml;
   }
 
-  // Load JSON index
+  // 載入搜尋索引；失敗時保留預設提示，下次開啟搜尋再重試
   function loadIndex() {
-    var baseUrl = document.querySelector('link[rel="stylesheet"]').href;
-    var indexUrl = baseUrl.substring(0, baseUrl.indexOf("/css/")) + "/index.json";
+    if (searchIndex || isIndexLoading) return;
+    isIndexLoading = true;
 
-    fetch(indexUrl)
-      .then(function (res) { return res.json(); })
-      .then(function (data) { searchIndex = data; })
-      .catch(function () {
-        // Fallback: try root
-        fetch("/index.json")
-          .then(function (res) { return res.json(); })
-          .then(function (data) { searchIndex = data; });
-      });
+    fetchJson(overlay.getAttribute("data-index-url"))
+      .then(function (data) {
+        if (!Array.isArray(data)) throw new Error("Invalid search index");
+        searchIndex = data;
+        // 補上載入期間已輸入的查詢
+        doSearch(input.value.trim());
+      })
+      .catch(function (error) { console.warn("Search index unavailable:", error); })
+      .then(function () { isIndexLoading = false; });
   }
 
-  // Highlight matching text
+  // 跳脫文字並標示符合的片段
   function highlight(text, query) {
-    if (!query) return text;
-    var escaped = query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    var regex = new RegExp("(" + escaped + ")", "gi");
-    return text.replace(regex, "<mark>$1</mark>");
+    var escapedQuery = query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    // split 搭配擷取群組時，奇數索引就是符合的片段
+    return String(text || "").split(new RegExp("(" + escapedQuery + ")", "gi")).map(function (part, i) {
+      return i % 2 === 1 ? "<mark>" + escapeHtml(part) + "</mark>" : escapeHtml(part);
+    }).join("");
   }
 
   // Perform search
   function doSearch(query) {
-    if (!searchIndex || !query || query.length < 2) {
-      if (!query) {
-        showDefault();
-      } else {
-        resultsContainer.innerHTML =
-          '<div class="search-empty"><p class="search-empty-text">' + UI_STRINGS.searchKeepTyping + "</p></div>";
-      }
+    if (!query || (!searchIndex && query.length >= 2)) {
+      showDefault();
+      return;
+    }
+    if (query.length < 2) {
+      resultsContainer.innerHTML =
+        '<div class="search-empty"><p class="search-empty-text">' + UI_STRINGS.searchKeepTyping + "</p></div>";
       return;
     }
 
@@ -273,25 +266,25 @@ function initSearch() {
     if (results.length === 0) {
       resultsContainer.innerHTML =
         '<div class="search-no-results">' +
-        formatText(UI_STRINGS.searchNoResults, query.replace(/</g, "&lt;")) + "</div>";
+        formatText(UI_STRINGS.searchNoResults, escapeHtml(query)) + "</div>";
       return;
     }
 
     var html = "";
     results.slice(0, 10).forEach(function (r, i) {
       var item = r.item;
-      var icon = sectionIcons[item.section] || item.section.charAt(0).toUpperCase();
+      var icon = sectionIcons[item.section] || (item.section || "").charAt(0).toUpperCase();
       var snippet = item.summary || item.content || "";
       if (snippet.length > 150) snippet = snippet.substring(0, 150) + "...";
 
       html +=
-        '<a href="' + item.permalink + '" class="search-result' + (i === 0 ? " active" : "") + '" data-index="' + i + '">' +
-        '<div class="search-result-icon">' + icon + "</div>" +
+        '<a href="' + escapeHtml(item.permalink) + '" class="search-result' + (i === 0 ? " active" : "") + '" data-index="' + i + '">' +
+        '<div class="search-result-icon">' + escapeHtml(icon) + "</div>" +
         '<div class="search-result-body">' +
         '<div class="search-result-title">' + highlight(item.title, query) + "</div>" +
         '<div class="search-result-snippet">' + highlight(snippet, query) + "</div>" +
         '<div class="search-result-meta">' +
-        '<span>' + (UI_STRINGS.sections[item.section] || item.section || "page") + "</span>" +
+        '<span>' + escapeHtml(UI_STRINGS.sections[item.section] || item.section || "page") + "</span>" +
         '<span class="meta-dot"></span>' +
         '<span>' + (item.date || "") + "</span>" +
         "</div>" +
@@ -417,37 +410,43 @@ function initGitHub() {
   // Single page: full panel
   var panel = document.querySelector(".gh-panel[data-repo]");
   if (panel) {
-    fetchRepoData(panel.getAttribute("data-repo"), function (data) {
-      fillPanel(panel, data);
-    });
-    fetchLanguages(panel.getAttribute("data-repo"), function (langs) {
-      fillLanguageBar(panel, langs);
-    });
+    var repo = panel.getAttribute("data-repo");
+    // 兩個請求各自處理，其中一個失敗時仍顯示另一個的資料
+    fetchRepoData(repo)
+      .then(function (data) { fillPanel(panel, data); })
+      .catch(function () { hideElements(panel, ".gh-stats, .gh-meta-row"); });
+    fetchLanguages(repo)
+      .then(function (langs) { fillLanguageBar(panel, langs); })
+      .catch(function () { hideElements(panel, ".gh-languages"); });
   }
 
   // List page: card mini stats
-  var cards = document.querySelectorAll("a.card[data-repo]");
-  cards.forEach(function (card) {
-    var repo = card.getAttribute("data-repo");
-    if (!repo) return;
-    fetchRepoData(repo, function (data) {
-      fillCardStats(card, data);
-    });
+  document.querySelectorAll("a.card[data-repo]").forEach(function (card) {
+    fetchRepoData(card.getAttribute("data-repo"))
+      .then(function (data) { fillCardStats(card, data); })
+      .catch(function () { hideElements(card, "[data-gh-card='stats']"); });
   });
 }
 
-function fetchRepoData(repo, callback) {
-  fetch("https://api.github.com/repos/" + repo)
-    .then(function (r) { return r.json(); })
-    .then(callback)
-    .catch(function () {});
+function hideElements(container, selector) {
+  container.querySelectorAll(selector).forEach(function (el) { el.hidden = true; });
 }
 
-function fetchLanguages(repo, callback) {
-  fetch("https://api.github.com/repos/" + repo + "/languages")
-    .then(function (r) { return r.json(); })
-    .then(callback)
-    .catch(function () {});
+function fetchRepoData(repo) {
+  return fetchJson("https://api.github.com/repos/" + repo).then(function (data) {
+    if (!data || typeof data.stargazers_count !== "number") throw new Error("Invalid repository data");
+    return data;
+  });
+}
+
+// 回傳 { 語言: 位元組數 }，沒有任何語言時視為失敗
+function fetchLanguages(repo) {
+  return fetchJson("https://api.github.com/repos/" + repo + "/languages").then(function (langs) {
+    var sizes = Object.values(langs || {});
+    var isValid = sizes.length > 0 && sizes.every(function (size) { return typeof size === "number" && size > 0; });
+    if (!isValid) throw new Error("Invalid language data");
+    return langs;
+  });
 }
 
 function formatNum(n) {
@@ -470,8 +469,6 @@ function timeAgo(dateStr) {
 }
 
 function fillPanel(panel, data) {
-  if (!data || data.message) return;
-
   var set = function (attr, val) {
     var el = panel.querySelector("[data-gh='" + attr + "']");
     if (el) el.textContent = val;
@@ -480,21 +477,20 @@ function fillPanel(panel, data) {
   set("stars", formatNum(data.stargazers_count || 0));
   set("forks", formatNum(data.forks_count || 0));
   set("issues", formatNum(data.open_issues_count || 0));
-  set("watchers", formatNum(data.subscribers_count || data.watchers_count || 0));
+  set("watchers", formatNum(data.subscribers_count || 0));
   set("license", data.license ? data.license.spdx_id : "");
   set("updated", data.pushed_at ? formatText(UI_STRINGS.githubUpdated, timeAgo(data.pushed_at)) : "");
   set("size", data.size ? formatSize(data.size) : "");
+
+  if (!data.license && !data.pushed_at && !data.size) hideElements(panel, ".gh-meta-row");
 }
 
 function fillLanguageBar(panel, langs) {
-  if (!langs || typeof langs !== "object") return;
-
   var bar = panel.querySelector("[data-gh='langbar']");
   var legend = panel.querySelector("[data-gh='langlegend']");
   if (!bar || !legend) return;
 
   var total = Object.values(langs).reduce(function (a, b) { return a + b; }, 0);
-  if (total === 0) return;
 
   var barHtml = "";
   var legendHtml = "";
@@ -507,7 +503,7 @@ function fillLanguageBar(panel, langs) {
     legendHtml +=
       '<span class="gh-lang-item">' +
       '<span class="gh-lang-dot" style="background:' + color + '"></span>' +
-      lang +
+      escapeHtml(lang) +
       ' <span class="gh-lang-pct">' + pct + '%</span>' +
       "</span>";
   });
@@ -517,24 +513,21 @@ function fillLanguageBar(panel, langs) {
 }
 
 function fillCardStats(card, data) {
-  if (!data || data.message) return;
+  var set = function (attr, val) {
+    var el = card.querySelector("[data-gh-card='" + attr + "']");
+    if (el) el.textContent = val;
+  };
 
-  var statsEl = card.querySelector("[data-gh-card='stats']");
-  if (!statsEl) return;
+  set("stars-val", formatNum(data.stargazers_count));
+  set("forks-val", formatNum(data.forks_count || 0));
 
-  var starsVal = card.querySelector("[data-gh-card='stars-val']");
-  var forksVal = card.querySelector("[data-gh-card='forks-val']");
-  var langVal = card.querySelector("[data-gh-card='lang-val']");
-  var langDot = card.querySelector(".gh-card-lang-dot");
-
-  if (starsVal) starsVal.textContent = formatNum(data.stargazers_count || 0);
-  if (forksVal) forksVal.textContent = formatNum(data.forks_count || 0);
-  if (langVal) langVal.textContent = data.language || "";
-  if (langDot && data.language) {
-    langDot.style.background = LANG_COLORS[data.language] || "#8b949e";
+  if (!data.language) {
+    hideElements(card, "[data-gh-card='lang']");
+    return;
   }
-
-  statsEl.style.display = "flex";
+  set("lang-val", data.language);
+  var langDot = card.querySelector(".gh-card-lang-dot");
+  if (langDot) langDot.style.background = LANG_COLORS[data.language] || "#8b949e";
 }
 
 /* ============================================
